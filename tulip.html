@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tulip Flower - Dot Art Animation</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --btn-bg: rgba(255, 255, 255, 0.1);
+            --btn-hover: rgba(255, 255, 255, 0.2);
+            --border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        body.light-mode {
+            --bg-color: #f8fafc;
+            --text-color: #1e293b;
+            --btn-bg: rgba(15, 23, 42, 0.08);
+            --btn-hover: rgba(15, 23, 42, 0.15);
+            --border-color: rgba(15, 23, 42, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 24px;
+            display: flex;
+            gap: 12px;
+            z-index: 10;
+        }
+
+        button {
+            background: var(--btn-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 10px 20px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background: var(--btn-hover);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="tulipCanvas"></canvas>
+
+    <div class="controls">
+        <button id="replayBtn" title="Replay Animation">
+            <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+            Replay
+        </button>
+        <button id="themeBtn" title="Toggle Dark/Light Mode">
+            <svg id="themeIcon" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 00-1.41 0 .996.996 0 000 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 00-1.41 0 .996.996 0 000 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 000-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 000-1.41.996.996 0 00-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 000-1.41.996.996 0 00-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></svg>
+            <span id="themeText">Light Mode</span>
+        </button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('tulipCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // کینوس کا سائز اسکرین کے مطابق سیٹ کرنا
+        const width = 460;
+        const height = 560;
+        canvas.width = width;
+        canvas.height = height;
+
+        let dots = [];
+        let currentIndex = 0;
+        let animationId = null;
+
+        // ڈاٹ بنانے کا فنکشن
+        function addDot(x, y, color, radius) {
+            dots.push({ x, y, color, radius });
+        }
+
+        // پورا ٹیولپ فلاور ریاضیاتی طریقے سے ڈاٹس میں تیار کرنا
+        function generateTulipDots() {
+            dots = [];
+            const centerX = width / 2;
+
+            // 1. سبز ڈنڈی (Green Stem) - نیچے سے اوپر کی طرف
+            const stemBottom = 500;
+            const stemTop = 240;
+            for (let y = stemBottom; y >= stemTop; y -= 4.5) {
+                const curve = Math.sin((y - stemTop) * 0.015) * 4;
+                for (let xOffset = -5; xOffset <= 5; xOffset += 3.5) {
+                    const jitterX = (Math.random() - 0.5) * 1.5;
+                    const jitterY = (Math.random() - 0.5) * 1.5;
+                    const greenShade = xOffset < 0 ? '#16a34a' : (xOffset > 2 ? '#15803d' : '#22c55e');
+                    addDot(centerX + curve + xOffset + jitterX, y + jitterY, greenShade, 2.2 + Math.random() * 0.8);
+                }
+            }
+
+            // 2. بائیں پتی (Left Green Leaf)
+            for (let t = 0; t <= 1; t += 0.012) {
+                const y = 485 - t * 210;
+                const spineX = centerX - Math.sin(t * Math.PI * 0.85) * 85 - t * 25;
+                const leafWidth = Math.sin(t * Math.PI) * 32;
+
+                for (let w = -leafWidth; w <= leafWidth; w += 5) {
+                    const jitterX = (Math.random() - 0.5) * 2;
+                    const jitterY = (Math.random() - 0.5) * 2;
+                    const shade = w < 0 ? '#15803d' : (w > 10 ? '#4ade80' : '#22c55e');
+                    addDot(spineX + w * 0.75 + jitterX, y + w * 0.2 + jitterY, shade, 2 + Math.random() * 0.9);
+                }
+            }
+
+            // 3. دائیں پتی (Right Green Leaf)
+            for (let t = 0; t <= 1; t += 0.012) {
+                const y = 475 - t * 195;
+                const spineX = centerX + Math.sin(t * Math.PI * 0.85) * 80 + t * 22;
+                const leafWidth = Math.sin(t * Math.PI) * 29;
+
+                for (let w = -leafWidth; w <= leafWidth; w += 5) {
+                    const jitterX = (Math.random() - 0.5) * 2;
+                    const jitterY = (Math.random() - 0.5) * 2;
+                    const shade = w > 0 ? '#15803d' : (w < -10 ? '#4ade80' : '#22c55e');
+                    addDot(spineX + w * 0.75 + jitterX, y - w * 0.2 + jitterY, shade, 2 + Math.random() * 0.9);
+                }
+            }
+
+            // 4. گلابی ٹیولپ کی درمیانی پتی (Center Pink Petal)
+            const flowerBaseY = 245;
+            for (let t = 0; t <= 1; t += 0.014) {
+                const y = flowerBaseY - t * 145;
+                const petalWidth = Math.sin(Math.pow(t, 0.75) * Math.PI) * 44;
+
+                for (let w = -petalWidth; w <= petalWidth; w += 5) {
+                    const jitterX = (Math.random() - 0.5) * 2;
+                    const jitterY = (Math.random() - 0.5) * 2;
+                    const distFromCenter = Math.abs(w) / (petalWidth + 1);
+                    let pinkShade = '#ec4899';
+                    if (t > 0.75) pinkShade = '#f9a8d4';
+                    else if (distFromCenter < 0.35) pinkShade = '#f472b6';
+                    else if (t < 0.25) pinkShade = '#db2777';
+
+                    addDot(centerX + w + jitterX, y + jitterY, pinkShade, 2.2 + Math.random() * 0.9);
+                }
+            }
+
+            // 5. بائیں گلابی پتی (Left Pink Petal)
+            for (let t = 0; t <= 1; t += 0.014) {
+                const y = flowerBaseY - t * 135;
+                const curveX = centerX - Math.sin(t * Math.PI * 0.7) * 52 - (1 - t) * 5;
+                const petalWidth = Math.sin(t * Math.PI) * 32;
+
+                for (let w = -petalWidth; w <= petalWidth; w += 5) {
+                    const jitterX = (Math.random() - 0.5) * 2;
+                    const jitterY = (Math.random() - 0.5) * 2;
+                    let pinkShade = '#db2777';
+                    if (t > 0.7) pinkShade = '#fbcfe8';
+                    else if (w > 0) pinkShade = '#f472b6';
+                    else pinkShade = '#be185d';
+
+                    addDot(curveX + w + jitterX, y + jitterY, pinkShade, 2.2 + Math.random() * 0.8);
+                }
+            }
+
+            // 6. دائیں گلابی پتی (Right Pink Petal)
+            for (let t = 0; t <= 1; t += 0.014) {
+                const y = flowerBaseY - t * 135;
+                const curveX = centerX + Math.sin(t * Math.PI * 0.7) * 52 + (1 - t) * 5;
+                const petalWidth = Math.sin(t * Math.PI) * 32;
+
+                for (let w = -petalWidth; w <= petalWidth; w += 5) {
+                    const jitterX = (Math.random() - 0.5) * 2;
+                    const jitterY = (Math.random() - 0.5) * 2;
+                    let pinkShade = '#db2777';
+                    if (t > 0.7) pinkShade = '#fbcfe8';
+                    else if (w < 0) pinkShade = '#f472b6';
+                    else pinkShade = '#be185d';
+
+                    addDot(curveX + w + jitterX, y + jitterY, pinkShade, 2.2 + Math.random() * 0.8);
+                }
+            }
+        }
+
+        // ایک ایک کر کے آہستہ آہستہ ڈاٹس کو اسکرین پر ظاہر کرنا
+        function animate() {
+            // ہر فریم میں کتنے ڈاٹس آئیں (رفتار کنٹرول کرنے کے لیے)
+            const dotsPerFrame = 8;
+
+            for (let i = 0; i < dotsPerFrame; i++) {
+                if (currentIndex < dots.length) {
+                    const d = dots[currentIndex];
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = d.color;
+                    ctx.fill();
+                    currentIndex++;
+                } else {
+                    cancelAnimationFrame(animationId);
+                    return;
+                }
+            }
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // اینیمیشن شروع یا دوبارہ چلانے کا فنکشن
+        function startAnimation() {
+            if (animationId) cancelAnimationFrame(animationId);
+            ctx.clearRect(0, 0, width, height);
+            currentIndex = 0;
+            generateTulipDots();
+            animate();
+        }
+
+        // بٹنز کے ایونٹس
+        document.getElementById('replayBtn').addEventListener('click', startAnimation);
+
+        const themeBtn = document.getElementById('themeBtn');
+        const themeText = document.getElementById('themeText');
+        themeBtn.addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            themeText.textContent = isLight ? 'Dark Mode' : 'Light Mode';
+        });
+
+        // پیج لوڈ ہوتے ہی اینیمیشن شروع
+        window.addEventListener('load', startAnimation);
+    </script>
+</body>
+</html>
